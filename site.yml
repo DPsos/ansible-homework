@@ -1,0 +1,38 @@
+- name: Деплой сайта на Nginx
+  hosts: webservers
+  become: true
+  vars:
+    app_name: "Мой учебный сайт"
+    root_dir: /var/www/mysite
+    nginx_port: 8080
+  tasks:
+    - name: Создать каталог сайта
+      ansible.builtin.file:
+        path: "{{ root_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Разместить страницу сайта
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: "{{ root_dir }}/index.html"
+        mode: "0644"
+
+    - name: Сформировать конфигурацию Nginx
+      ansible.builtin.template:
+        src: templates/nginx.conf.j2
+        dest: /etc/nginx/sites-available/{{ app_name }}.conf
+        mode: "0644"
+      notify: Перечитать конфигурацию Nginx
+
+    - name: Включить сайт
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/{{ app_name }}.conf
+        dest: /etc/nginx/sites-enabled/{{ app_name }}.conf
+        state: link
+
+  handlers:
+    - name: Перечитать конфигурацию Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
